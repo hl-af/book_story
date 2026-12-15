@@ -204,7 +204,7 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 .meta,.sub,.num,small{color:var(--muted);font-size:var(--text-sm)}
 .num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--space-5)}
-dialog{border:0;width:min(440px,94vw);max-height:85dvh;border-radius:var(--radius-lg);background:var(--surface);color:inherit;padding:20px;box-shadow:var(--elev-raised);overscroll-behavior:contain}
+dialog{border:0;width:min(440px,94vw);max-height:85vh;max-height:85dvh;border-radius:var(--radius-lg);background:var(--surface);color:inherit;padding:20px;box-shadow:var(--elev-raised);overscroll-behavior:contain}
 dialog::backdrop{background:color-mix(in oklab,var(--fg) 36%,transparent)}
 body:has(dialog[open]){overflow:hidden}
 .pick{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 8px;border-radius:var(--radius-sm)}
@@ -292,6 +292,21 @@ dialog input[type=range]{width:100%;height:44px}
 @media(max-height:500px){.bar>div{padding-block:0}.chapter{height:28px}.pager,.topnav-inner{height:46px}.segment{padding:0}.segment button{min-height:44px}#flow .divider{padding-top:0}}
 h1,h2,h3{font-family:var(--font-display)}
 :focus-visible{box-shadow:var(--focus-ring)}
+@supports not (color:color-mix(in srgb,white,black)){
+:root{
+ --accent-hover:#2a63d3;--accent-active:#275bc5;
+ --elev-raised:0 2px 8px rgba(17,17,17,.08);
+ --focus-ring:0 0 0 3px rgba(47,111,235,.3)
+}
+.segment{background:rgba(17,17,17,.05)}
+.dark .segment{background:rgba(255,255,255,.05)}
+.dark :is(.topnav,.card,dialog,.btn-secondary,input,.paper){background:#201f20}
+.dark :is(.topnav,.card,.btn-secondary,input,.log-row,.tabs,.bar,.rowline,.segment){border-color:#454545}
+.dark .source{color:#a7c0fa}
+:is(.icon,.btn-secondary,.log-row,.pick):hover,.bar button:hover{background:rgba(127,127,127,.1)}
+dialog::backdrop{background:rgba(17,17,17,.36)}
+mark{background:rgba(234,179,8,.35)}
+}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute;visibility:hidden" aria-hidden="true"><defs>
@@ -449,7 +464,7 @@ function update(){
  $('restore').hidden=!hop
  if(hop)$('restore').textContent=hop.kind==='quote'?'返回概要':'返回搜索'
  $('before').disabled=page===0&&!pos.c
- $('after').disabled=page===total-1&&pos.c===book.length-(pos.s&&!book.at(-1)[3].length?2:1)
+ $('after').disabled=page===total-1&&pos.c===book.length-(pos.s&&!book[book.length-1][3].length?2:1)
  $('progress').value=(book.slice(0,pos.c).reduce((a,b)=>a+b[2].length,0)+lines().length*(page+1)/total)/book.reduce((a,b)=>a+b[2].length,0)
  pinState()
  state.progress=$('progress').value
