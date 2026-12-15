@@ -246,7 +246,7 @@ blockquote{font:500 var(--text-lg)/1.65 var(--font-display);margin:0 0 8px;text-
 .quote>div{flex:1}
 .quote svg{width:36px;height:36px;align-self:flex-start;color:var(--muted)}
 .quote .btn svg{width:18px;height:20px;align-self:center;color:inherit}
-dialog{width:min(490px,94vw);max-height:82dvh;color:var(--fg);box-shadow:var(--elev-raised)}
+dialog{width:min(490px,94vw);max-height:82vh;max-height:82dvh;color:var(--fg);box-shadow:var(--elev-raised)}
 dialog::backdrop{background:color-mix(in srgb,var(--fg),transparent 65%)}
 dialog p{margin:12px 0 16px}
 .pick,.log-row{width:100%;display:block;padding:16px 4px;text-align:left;border-top:1px solid var(--border)}
@@ -329,6 +329,16 @@ blockquote{font-size:var(--text-base)}
 .quote .btn{margin-top:16px}
 .login{padding:22px;margin:4vh auto}
 }
+@supports not (color:color-mix(in srgb,white,black)){
+:root{
+ --accent-hover:#2a63d3;--accent-active:#275bc5;
+ --elev-raised:0 2px 8px rgba(17,17,17,.08);
+ --focus-ring:0 0 0 3px rgba(47,111,235,.3)
+}
+.lead{color:#4e4e4e}
+dialog::backdrop{background:rgba(17,17,17,.35)}
+@media(max-width:680px){.details .icon{background:rgba(255,255,255,.9)}}
+}
 </style></head>
 <body>
 <header class="topnav" data-od-id="navigation"><div class="container topnav-inner">
@@ -386,7 +396,14 @@ const token=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+
 let seed=15
 const random=()=>((seed=seed*16807%2147483647)/2147483647)
 const blue=token('accent'),ink=token('fg'),paper=token('surface')
-function mix(a,b,k){return 'color-mix(in srgb,'+a+' '+(100-k)+'%,'+b+')'}
+// Blend hex colors in sRGB for Canvas implementations that predate CSS color-mix().
+function mix(a,b,k){
+ const channels=[1,3,5].map(i=>{
+  const start=parseInt(a.slice(i,i+2),16),end=parseInt(b.slice(i,i+2),16)
+  return Math.round(start+(end-start)*k/100).toString(16).padStart(2,'0')
+ })
+ return '#'+channels.join('')
+}
 function grain(ctx,w,h,strength){
  const img=ctx.getImageData(0,0,w,h),d=img.data
  for(let i=0;i<d.length;i+=4){let v=(random()-.5)*strength;for(let k=0;k<3;k++)d[i+k]+=v}
