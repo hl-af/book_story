@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>登录 · 看好一本书</title>
+<style>
+:root {
+  /* ─── Surface (3 levels — #Gap 2) ─────────────────────────────────
+   * Per craft/color.md: never pure black, never pure white. Default
+   * uses #FAFAFA for bg and #FFFFFF for surface — the cream-to-white
+   * contrast gives cards lift without a shadow. `--surface-warm` is a
+   * schema slot for brands that need a tertiary tier (kami's warm-sand
+   * button bg); default has no third tier and aliases it to surface. */
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-warm: var(--surface);   /* alias — default has no warm tier */
+
+  /* ─── Foreground ramp (4 levels — #Gap 1) ───────────────────────
+   * Default differentiates only two text levels (primary + muted).
+   * `--fg-2` and `--meta` are schema slots for brands with richer
+   * ramps (kami uses near-black / dark-warm / olive / stone). They
+   * alias here so components targeting the full ramp resolve. */
+  --fg: #111111;
+  --fg-2: var(--fg);                /* alias — default has no secondary tier */
+  --muted: #6b6b6b;
+  --meta: var(--muted);             /* alias — default has no metadata tier */
+
+  /* ─── Border (2 levels — #Gap 3) ────────────────────────────────
+   * Default has one border weight; `--border-soft` is a schema slot
+   * for brands with row-separator vs card-edge differentiation. */
+  --border: #e5e5e5;
+  --border-soft: var(--border);     /* alias — default has no soft tier */
+
+  /* ─── Accent ──────────────────────────────────────────────────────
+   * Cobalt — primary CTAs, links, ONE hero element per screen.
+   * Hard cap of 2 visible uses per screen is enforced by lint
+   * (`accent-overuse` P1 fires at >6 inline occurrences). */
+  --accent: #2f6feb;
+  --accent-on: #ffffff; /* fg when accent is the bg (e.g. button label) */
+
+  /* ─── Accent states (#Gap 4) ────────────────────────────────────
+   * Hover and active variants for any element using --accent as bg.
+   * Default's mid-luminance cobalt admits a black-mix formula
+   * cleanly; that's a brand-specific binding, NOT a schema rule.
+   * kami binds --accent-hover to var(--accent) (no color shift,
+   * hover via elevation) because ink-blue is too dark for further
+   * darkening to read; other brands with light accents must
+   * hand-pick.
+   *
+   * Schema rule: every brand provides --accent-hover and
+   * --accent-active. The binding strategy (formula / identity /
+   * hand-picked) is brand-decided.
+   *
+   * Why these two are tokens (and other tints stay inline):
+   *   - cross-component (button, chip, tab, dropdown all need them)
+   *   - cross-mode reversal (dark-mode hover should mix white, not
+   *     black — token re-binding is one line per mode)
+   *   - cross-brand customization (formula breaks on light accents)
+   *   - lint-enforceable contract (every brand must provide these)
+   * Other inline `color-mix(...)` calls in components don't yet hit
+   * any of the above — promote them to tokens when a second use
+   * appears. */
+  --accent-hover: color-mix(in oklab, var(--accent), black 8%);
+  --accent-active: color-mix(in oklab, var(--accent), black 14%);
+
+  /* ─── Semantic ────────────────────────────────────────────────────
+   * Reserved for state, not decoration. Keep total semantic-color
+   * pixels under 5% of the surface. */
+  --success: #17a34a;
+  --warn: #eab308;
+  --danger: #dc2626;
+
+  /* ─── Typography ──────────────────────────────────────────────────
+   * Inter for display is the documented "modern minimal" override
+   * to anti-ai-slop's serif-display rule (see DESIGN.md
+   * §Visual Theme & Atmosphere — "Calm, functional, quietly
+   * confident"). Other brands should rebind --font-display to a
+   * serif unless their direction is also tech/utility. */
+  --font-display: "Inter", -apple-system, system-ui, sans-serif;
+  --font-body: "Inter", -apple-system, system-ui, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", monospace;
+
+  /* Type scale (px) — direct copy of DESIGN.md §Typography Rules */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 48px;
+  --text-4xl: 64px;
+
+  --leading-body: 1.5;
+  --leading-tight: 1.2;
+  --tracking-display: -0.01em; /* applied to display sizes ≥32px */
+
+  /* ─── Spacing ─────────────────────────────────────────────────────
+   * 4px base unit. Section rhythm (80/48/32) lives below as named
+   * tokens because DESIGN.md §Layout Principles treats them as
+   * breakpoint-specific decisions, not generic spacing. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-20: 80px;
+
+  --section-y-desktop: 80px;
+  --section-y-tablet: 48px;
+  --section-y-phone: 32px;
+
+  /* ─── Radius ──────────────────────────────────────────────────────
+   * Two intents: small (button/input) and medium (card/modal).
+   * `--radius-pill` reserved for chips/avatars; do not use it on
+   * cards or buttons. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  /* ─── Elevation (3 levels — #Gap 5) ─────────────────────────────
+   * Default uses two levels (flat + raised blur shadow) per its own
+   * DESIGN.md §Depth & Elevation. The schema gains `--elev-ring` as
+   * a first-class level so brands using ring shadows as primary
+   * elevation (kami, paper, editorial) don't need to rebind
+   * --elev-raised away from blur. Default declares all three; ring
+   * is available for hairline edges where a 1px border would shift
+   * layout. No fourth level — that's neumorphism territory. */
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 2px 8px color-mix(in oklab, var(--fg), transparent 92%);
+
+  /* ─── Focus ring ──────────────────────────────────────────────────
+   * Single source of truth for keyboard-focus indicators. Every
+   * `:focus-visible` rule on buttons, inputs, links, and tabs must
+   * use this token — uniform behavior is itself a brand signal, and
+   * craft/accessibility-baseline.md treats focus visibility as a
+   * non-negotiable. Implemented as a `box-shadow` so it layers
+   * outside the element without affecting layout. */
+  --focus-ring: 0 0 0 3px color-mix(in oklab, var(--accent), transparent 70%);
+
+  /* ─── Motion ──────────────────────────────────────────────────────
+   * Two durations + one easing curve, per anti-ai-slop's "short,
+   * purposeful transitions (150–250ms) with stable easing". Add a
+   * third duration only when a real interaction needs it; do not
+   * invent `--motion-slow` speculatively. */
+  --motion-fast: 150ms;            /* hover, focus, micro-states */
+  --motion-base: 200ms;            /* general state changes */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ─── Layout ──────────────────────────────────────────────────────
+   * Container width and per-breakpoint gutter. Skill-side responsive
+   * code reads these to decide grid columns. */
+  --container-max: 1200px;
+  --container-gutter-desktop: 24px;
+  --container-gutter-tablet: 16px;
+  --container-gutter-phone: 12px;
+}
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      line-height: var(--leading-body);
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+    img, svg { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    p { text-wrap: pretty; }
+    h1, h2, h3, h4 { text-wrap: balance; }
+
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{background:none;padding:0;border:none}
+a,button{touch-action:manipulation}
+button,a.btn,.topnav a{min-height:44px}
+:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+h1,h2,h3{font:600 var(--text-xl)/1.35 var(--font-display);margin:0}
+h3{font-size:var(--text-lg)}
+p{margin:0}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.container{width:100%;max-width:var(--container-max);margin:auto;padding-inline:var(--space-6)}
+main{padding-block:32px 72px}
+.row,.row-between,.topnav-inner,.btn,.topnav a,nav,.link,.logo,.actions{display:flex;align-items:center;gap:8px}
+.row-between,.topnav-inner{justify-content:space-between}
+.topnav{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);z-index:3}
+.topnav-inner{height:76px}
+.logo{font:600 var(--text-lg) var(--font-display);letter-spacing:.02em}
+.logo svg{width:35px;height:35px;stroke:none}
+nav{gap:36px;align-self:stretch}
+nav a{position:relative;font-weight:500;color:var(--muted);padding-inline:4px}
+nav a[aria-current]{font-weight:600;color:var(--fg)}
+nav a[aria-current]:after{content:"";position:absolute;bottom:0;left:16%;right:16%;height:3px;background:var(--accent);border-radius:3px}
+nav svg{display:none}
+.actions{gap:18px;justify-content:flex-end}
+.icon{display:grid;place-items:center;width:44px;border-radius:var(--radius-sm)}
+.topnav .icon{margin-right:-8px}
+.icon:hover,.pick:hover,.btn-secondary:hover{background:var(--bg)}
+a:hover,button:hover,.link:hover{color:var(--accent-hover)}
+.btn{font-size:var(--text-base);font-weight:500;border-radius:var(--radius-sm);padding:10px 16px;border:1px solid var(--border);justify-content:center;transition:background var(--motion-fast)}
+.btn-primary{color:var(--accent-on);background:var(--accent);border-color:transparent}
+.btn-primary:hover{color:var(--accent-on);background:var(--accent-hover)}
+.btn-primary:active{background:var(--accent-active)}
+.hero{overflow:hidden;border-radius:var(--radius-md);position:relative;isolation:isolate}
+.hero-split{display:grid;align-items:center;min-height:clamp(337px,28vw,390px);padding:40px 6%}
+#land{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.hero h1{font-size:clamp(40px,3.65vw,54px);letter-spacing:var(--tracking-display);line-height:1.28}
+.lead{margin:16px 0 28px;color:color-mix(in srgb,var(--fg),var(--muted) 68%);max-width:60ch}
+.hero-cta{display:flex;align-items:center;gap:10px;font-size:var(--text-sm)}
+#resume{font-weight:500}
+.hero .btn{gap:20px;min-width:152px;padding-block:12px}
+.section+.section{margin-top:36px}
+.heading{margin-bottom:16px}
+.meta,small,.link{color:var(--muted);font-size:var(--text-sm)}
+.link{min-height:44px;gap:4px}
+.link svg{width:17px}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.books{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.card,dialog{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px}
+.book{display:flex;gap:clamp(18px,2vw,28px);position:relative;align-items:stretch;min-width:0}
+.cover{align-self:center;width:27%;max-width:140px;flex:none}
+.cover canvas{display:block;width:100%;height:auto;aspect-ratio:69/100;border-radius:2px 5px 5px 2px;transition:transform var(--motion-base) var(--ease-standard)}
+.cover:hover canvas{transform:translateY(-3px)}
+.details{min-width:0;display:flex;flex-direction:column;flex:1;padding:8px 0 0}
+.details h3{padding-right:28px}
+.details .meta{margin-top:6px}
+.details .icon{position:absolute;right:8px;top:12px;color:var(--muted)}
+.position{margin:auto 0 0;padding-top:20px;font-size:var(--text-sm);color:var(--muted)}
+.position p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.booklinks{display:flex;gap:22px;align-items:center;margin-top:8px}
+.booklinks a{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--text-sm);font-weight:500}
+.booklinks a+a{color:var(--muted)}
+.booklinks a:hover{text-decoration:underline}
+.booklinks svg{width:17px}
+.quote{display:flex;align-items:center;gap:24px;padding:24px 30px}
+blockquote{font:500 var(--text-lg)/1.65 var(--font-display);margin:0 0 8px;text-wrap:pretty}
+.quote>div{flex:1}
+.quote svg{width:36px;height:36px;align-self:flex-start;color:var(--muted)}
+.quote .btn svg{width:18px;height:20px;align-self:center;color:inherit}
+dialog{width:min(490px,94vw);max-height:82dvh;color:var(--fg);box-shadow:var(--elev-raised)}
+dialog::backdrop{background:color-mix(in srgb,var(--fg),transparent 65%)}
+dialog p{margin:12px 0 16px}
+.pick,.log-row{width:100%;display:block;padding:16px 4px;text-align:left;border-top:1px solid var(--border)}
+.log-row.row-between{display:flex}
+.pick small,.log-row small{display:block;margin:4px 0}
+.input,select{padding:10px 12px;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-sm);font:inherit;color:inherit;min-height:44px}
+.input{width:100%;margin-bottom:12px}
+.input:focus{outline:none;border-color:var(--accent)}
+select{font-size:var(--text-sm)}
+.empty{text-align:center;padding-block:56px}
+.empty .btn{width:fit-content;margin:20px auto 0}
+.tabs{display:flex;gap:20px;align-items:center;border-bottom:1px solid var(--border);margin:24px 0 12px;flex-wrap:wrap}
+.tabs button{color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{border-color:var(--accent);color:var(--fg);font-weight:600}
+.login{max-width:426px;margin:7vh auto;padding:32px}
+.field{display:grid;gap:6px;font-size:var(--text-sm);margin:12px 0}
+.field input{font-size:var(--text-base)}
+.login .btn{width:100%;margin:12px 0}
+.login h1{overflow-wrap:anywhere}.login p{margin:12px 0}
+.error{color:var(--danger);font-size:var(--text-sm)}
+@media(max-width:1023px){
+.container{padding-inline:16px}
+.books{gap:16px}
+.book{gap:14px;padding:16px}
+.details{padding-top:2px}
+.details h3{font-size:var(--text-base)}
+.details .icon{top:6px;right:4px}
+.position{padding-top:14px}
+.booklinks{gap:12px;margin:0}
+nav{gap:20px}
+.hero-split{padding:32px 5%}
+.lead{max-width:17em}
+}
+@media(min-width:681px) and (max-width:920px){.actions span{max-width:4em}.hero-split{padding-inline:4%}.lead{max-width:15em}}
+@media(max-width:820px){
+.book{display:block}
+.cover{display:block;width:65%;max-width:160px;margin:4px auto 18px}
+.details h3{padding:0}
+.details .icon{background:var(--surface)}
+.booklinks{justify-content:space-between}
+nav{gap:12px}
+.actions{gap:12px}
+}
+@media(max-width:680px){
+#resume{font-size:var(--text-xs);max-width:11em}
+.hero-cta{gap:4px}
+.container{padding-inline:16px}
+.topnav-inner{height:62px}
+.logo{font-size:var(--text-base)}
+.logo svg{width:29px}
+.actions{font-size:var(--text-sm);gap:8px}
+.actions a span{max-width:4em}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:6px 0 calc(env(safe-area-inset-bottom) + 6px);gap:0}
+nav a{flex:1;justify-content:center;flex-direction:column;gap:3px;font-size:var(--text-xs);min-height:48px}
+nav a[aria-current]{color:var(--accent)}
+nav svg{display:block;width:22px;height:22px}
+nav a[aria-current]:after{display:none}
+main{padding-block:16px calc(96px + env(safe-area-inset-bottom))}
+.hero-split{padding:24px 18px 0;align-items:start;min-height:clamp(360px,94vw,456px)}
+.hero h1{font-size:var(--text-2xl)}
+.lead{max-width:100%;font-size:var(--text-sm);margin:10px 0 14px;text-wrap:balance}
+.hero .btn{font-size:var(--text-sm);padding-block:9px;min-width:auto;gap:12px}
+h1,h2{font-size:var(--text-lg)}
+.section+.section{margin-top:20px}
+.heading{margin-bottom:10px}
+.books{gap:20px}
+.book{padding:0;background:none;border:0}
+.cover{margin:0 auto 10px;width:100%;max-width:220px}
+.details h3{font-size:var(--text-base);line-height:1.45;overflow-wrap:anywhere}
+.details .meta{margin-top:3px}
+.details .icon{top:4px;right:4px;width:38px;min-height:38px;border-radius:50%;background:color-mix(in srgb,var(--surface) 90%,transparent)}
+.details .icon:before{content:"";position:absolute;inset:-4px}
+.position{padding-top:6px}
+.booklinks{gap:0}
+.booklinks svg{display:none}
+.booklinks a{min-width:44px}
+.quote{display:block;padding:20px}
+.quote>svg{width:24px;margin-bottom:8px}
+blockquote{font-size:var(--text-base)}
+.quote .btn{margin-top:16px}
+.login{padding:22px;margin:4vh auto}
+}
+</style></head>
+<body>
+<header class="topnav" data-od-id="navigation"><div class="container topnav-inner">
+<a class="logo" href="index.html"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="var(--accent)" d="M2 7Q10 7 17 13V32Q10 27 2 27ZM34 7Q26 7 19 13V32Q26 27 34 27Z"/><path fill="var(--accent-hover)" d="M9 2Q16 4 20 9L17 11Q15 9 9 6Z"/></svg>看好一本书</a>
+<nav aria-label="主导航"><a href="index.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>首页</a><a href="bookshelf.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v16M8 4v16M12 6v14M16 4l5 16"/></svg>我的书架</a><a href="bookshelf.html#marks"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4Q5 3 7 3H17Q19 3 19 5V21L12 16L5 21Z"/></svg>我的书签</a></nav>
+<div class="actions"><button class="icon" aria-label="搜索书架" onclick="search()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 10.5a7.5 7.5 0 1 0 -15 0a7.5 7.5 0 0 0 15 0M16 16l5 5"/></svg></button></div>
+</div></header>
+<main class="container" id="content"><section class="section card login" data-od-id="login">
+<h1 id="welcome">登录看好一本书</h1>
+<p class="meta" id="intro">在这台设备上保存你的书签和阅读进度。</p>
+<form id="auth">
+<div class="field"><label for="name">读者名</label><input class="input" id="name" autocomplete="username" placeholder="输入读者名" maxlength="20" required></div>
+<div class="field"><label for="pass">密码</label><input class="input" id="pass" type="password" autocomplete="current-password" placeholder="至少 6 位" minlength="6" maxlength="128" required></div>
+<div class="field" id="repeat" hidden><label for="confirmPass">确认密码</label><input class="input" type="password" autocomplete="new-password" id="confirmPass" placeholder="再次输入密码"></div>
+<div id="error" role="alert" class="error"></div>
+<button class="btn btn-primary" id="submitAuth">登录</button>
+<div class="row-between"><button type="button" class="link" id="switchMode">创建本机账户</button><a class="link" href="index.html">以游客身份阅读</a></div>
+</form>
+<button id="logout" class="btn btn-secondary" hidden>退出登录</button>
+<p class="meta">账户仅在当前浏览器有效，不跨设备同步。清除浏览器数据会移除本机记录。</p>
+</section>
+</main>
+<dialog id="panel" aria-labelledby="modalTitle"><div class="row-between"><h3 id="modalTitle"></h3><button class="icon" onclick="panel.close()" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="inner"></div></dialog>
+<script>
+const $=id=>document.getElementById(id)
+function read(k,alt){try{return JSON.parse(localStorage.getItem(k))??alt}catch{return alt}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
+const user=read('kh.reader',''), prefix=user?'kh.user.'+encodeURIComponent(user)+':':''
+const keyOf=id=>prefix+(id?'khbook:clarity:1':'khbook:crystallsr:1')
+const titles=['身弱野心家','你弱，是因为你模糊']
+const authors=['Crystallsr 著','私家自印本 No.31 著']
+const url=id=>'reading.html?book='+id
+const chapters=[[["卷首","写在前面的话与自序",4,3],["第一部分","气血和肉身",16,1],["第1章","肉身是密度最大的念头",17,3],["第2章","像养娃一样对待自己的身体",25,4],["第3章","低谷期，是身心在提醒你蓄力",32,5],["第二部分","先把身心稳住",40,1],["第4章","把饭吃好，没有戒不掉的成瘾行为",41,6],["第5章","从睡眠开始：给泥潭里的自己创造一点缝隙",51,4],["第6章","走出去，把身体吃回来",59,5],["第三部分","把力气用在关键处",66,1],["第7章","不抛弃，不放弃",67,4],["第8章","不要做别人的仿品",74,4],["第四部分","建立自己的根基",80,1],["第9章","放弃无谓的抵抗，根基自然深入有力",81,7],["第10章","把自己当人看，把别人当人看",92,5],["第五部分","少一点念头，事情自然会成",99,1],["第11章","体能要好，念头要少",100,5],["第12章","没有目标的人，会活进别人的目标里",106,6],["第13章","活在当下，不要住在任何东西里",112,7],["出版信息","版本与版权",2,0]],[["开篇","写在前面 · 目录",1,3],["第一篇 · 8 条","模糊是怎么长出来的",5,10],["第二篇 · 8 条","先定三条线",15,10],["第三篇 · 7 条","边界不是冷漠，是省电",25,9],["第四篇 · 7 条","决定要快，账要算清",34,9],["第五篇 · 7 条","把自己练成一个清楚的人",43,9],["附录 · 后记","速查、照念与读完之后",52,5]]]
+const icons={home:"M3 10 12 3 21 10V21H15V14H9V21H3Z",shelf:"M4 4v16M8 4v16M12 6v14M16 4l5 16",mark:"M5 4Q5 3 7 3H17Q19 3 19 5V21L12 16L5 21Z",search:"M18 10.5a7.5 7.5 0 1 0 -15 0a7.5 7.5 0 0 0 15 0M16 16l5 5",user:"M16 7a4 4 0 1 0 -8 0a4 4 0 1 0 8 0M4 21a8 7 0 0 1 16 0",close:"M6 6l12 12M18 6L6 18",arrow:"M3 12H21M14 5L21 12L14 19",next:"M9 5l7 7-7 7",rotate:"M3 10a9 9 0 0 1 16-4l2 3M21 4v5h-5M21 14a9 9 0 0 1-16 4l-2-3M3 20v-5h5",quote:"M10 4Q3 6 3 13V19H10V12H6Q6 8 10 6ZM21 4Q14 6 14 13V19H21V12H17Q17 8 21 6Z",more:"M5 12h.2M12 12h.2M19 12h.2",open:"M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21"}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path stroke-width="'+(k==='more'?3.5:1.75)+'" d="'+icons[k]+'"/></svg>'
+const panel=$('panel')
+const record=i=>read(keyOf(i),{})
+function modal(title,body){
+ $('modalTitle').textContent=title;$('inner').innerHTML=body
+ if(!panel.open)panel.showModal()
+ panel.scrollTop=0
+}
+panel.onclick=e=>{
+ if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}}
+function search(){
+ modal('搜索书架','<input type="search" class="input" id="search" placeholder="搜索书名、作者或章节" aria-label="搜索书名、作者或章节"><div id="found"></div>')
+ const f=$('search');f.focus()
+ f.oninput=()=>{
+ const q=f.value.trim().toLowerCase()
+ $('found').innerHTML=titles.map((title,i)=>{
+ const rows=chapters[i].map(([label,name],c)=>q&&(label+name).includes(q)?'<a class="pick" href="'+url(i)+'#c'+c+'">'+name+'<small>'+title+' · '+label+'</small></a>':'').join('')
+ return ((title+authors[i]).toLowerCase().includes(q)?'<a class="pick" href="'+url(i)+'">'+title+'<small>'+authors[i]+'</small></a>':'')+rows
+ }).join('')||'<p>没有找到相符的书籍或章节。</p>'
+ };f.oninput()
+}
+document.onkeydown=e=>{if(!panel.open&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search()}}
+window.addEventListener('pageshow',e=>{if(e.persisted){if(user!==read('kh.reader',''))location.reload();else if(typeof draw==='function')draw()}})
+window.addEventListener('storage',e=>{if(e.key==='kh.reader'||e.key===null)location.reload()})
+let creating=false
+if(user){
+ $('welcome').textContent=user
+ $('intro').textContent='已登录本机账户。退出后可以继续以游客身份阅读。'
+ $('auth').hidden=true;$('logout').hidden=false
+}
+$('logout').onclick=()=>{if(put('kh.reader',''))location.replace('index.html')}
+$('switchMode').onclick=()=>{
+ creating=!creating
+ $('welcome').textContent=creating?'创建本机账户':'登录看好一本书'
+ $('submitAuth').textContent=creating?'创建并登录':'登录'
+ $('switchMode').textContent=creating?'已有账户，去登录':'创建本机账户'
+ $('repeat').hidden=!creating;$('confirmPass').required=creating
+ $('pass').autocomplete=creating?'new-password':'current-password'
+ $('error').textContent=$('pass').value=$('confirmPass').value=''
+ $('name').focus()
+}
+$('auth').onsubmit=async e=>{
+ e.preventDefault()
+ const name=$('name').value.trim(),password=$('pass').value,fail=t=>$('error').textContent=t
+ if(!name)return fail('请输入读者名。')
+ if(password.trim().length<6)return fail('去掉首尾空格后，密码应至少有 6 位。')
+ if(creating&&password!==$('confirmPass').value)return fail('两次输入的密码不一致。')
+ const key='kh.login.'+encodeURIComponent(name),account=read(key,null)
+ if(!creating&&!account)return fail('本机没有这个账户，请先创建本机账户。')
+ if(creating&&account)return fail('读者名已存在，请直接登录。')
+ if(!crypto.subtle)return fail('请通过 HTTPS 或本机地址打开后登录，也可先以游客身份阅读。')
+ $('submitAuth').disabled=$('switchMode').disabled=true
+ try{
+ const salt=account?.salt||Array.from(crypto.getRandomValues(new Uint8Array(16)))
+ const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits'])
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new Uint8Array(salt),iterations:600000,hash:'SHA-256'},secret,256)
+ const check=btoa(String.fromCharCode(...new Uint8Array(bits)))
+ if(!creating&&check!==account.check)return fail('密码有误，请重试。')
+ if(creating&&!put(key,{salt,check}))return fail('无法创建账户，请检查浏览器存储权限。')
+ if(!put('kh.reader',name))return fail('无法保存登录状态。')
+ location.replace('index.html')
+ }catch{fail('本机登录失败，请确认浏览器是否允许本地存储。')}
+ finally{$('submitAuth').disabled=$('switchMode').disabled=false}
+}
+</script>
+</body></html>
